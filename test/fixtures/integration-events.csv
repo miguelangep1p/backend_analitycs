@@ -1,0 +1,6 @@
+event_time,event_type,product_id,category_id,category_code,brand,price,user_id,user_session
+2026-07-10T10:00:00Z,view,1001,2001,electronics.phone,Acme,199.90,123,session-a
+2026-07-10T10:05:00Z,cart,1001,2001,electronics.phone,Acme,199.90,123,session-a
+2026-07-11T12:00:00Z,purchase,2002,3002,home.kitchen,North,59.50,456,session-b
+2026-07-10T10:00:00Z,view,1001,2001,electronics.phone,Acme,199.90,123,session-a
+2026-07-12T09:00:00Z,refund,3003,4003,sports,outlet,10.00,789,session-c

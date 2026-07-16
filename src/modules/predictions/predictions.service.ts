@@ -50,7 +50,7 @@ export class PredictionsService {
     const builder = this.predictions.createQueryBuilder("prediction").leftJoinAndSelect("prediction.customer", "customer").leftJoinAndSelect("prediction.modelVersion", "model");
     if (query.customerId) builder.andWhere("customer.external_user_id = :customerId", { customerId: query.customerId });
     if (query.modelKey) builder.andWhere("model.model_key = :modelKey", { modelKey: query.modelKey });
-    builder.orderBy("prediction.created_at", query.order).skip((query.page - 1) * query.limit).take(query.limit);
+    builder.orderBy("prediction.createdAt", query.order).skip((query.page - 1) * query.limit).take(query.limit);
     const [data, total] = await builder.getManyAndCount();
     return paginate(data, total, query);
   }

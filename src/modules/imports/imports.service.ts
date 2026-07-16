@@ -52,7 +52,7 @@ export class ImportsService {
         if (total % 100 === 0) await this.updateCounters(job.id, total, valid, invalid, duplicates, "99");
       }
       if (total === 0) throw new UnprocessableEntityException({ code: "CSV_EMPTY", message: "El archivo CSV no contiene filas de datos." });
-      await this.updateCounters(job.id, total, valid, invalid, duplicates, "100");
+      this.assignCounters(job, total, valid, invalid, duplicates, "100");
       job.status = invalid > 0 ? ImportStatus.COMPLETED_WITH_ERRORS : ImportStatus.COMPLETED;
       job.finishedAt = new Date();
       return this.jobs.save(job);
@@ -60,7 +60,7 @@ export class ImportsService {
       job.status = ImportStatus.FAILED;
       job.errorMessage = error instanceof Error ? error.message : "No fue posible procesar el archivo.";
       job.finishedAt = new Date();
-      await this.updateCounters(job.id, total, valid, invalid, duplicates, "100");
+      this.assignCounters(job, total, valid, invalid, duplicates, "100");
       await this.jobs.save(job);
       throw error;
     }
@@ -97,5 +97,13 @@ export class ImportsService {
 
   private async updateCounters(id: string, total: number, valid: number, invalid: number, duplicates: number, progress: string): Promise<void> {
     await this.jobs.update(id, { totalRows: String(total), validRows: String(valid), invalidRows: String(invalid), duplicateRows: String(duplicates), progressPercentage: progress });
+  }
+
+  private assignCounters(job: ImportJob, total: number, valid: number, invalid: number, duplicates: number, progress: string): void {
+    job.totalRows = String(total);
+    job.validRows = String(valid);
+    job.invalidRows = String(invalid);
+    job.duplicateRows = String(duplicates);
+    job.progressPercentage = progress;
   }
 }
