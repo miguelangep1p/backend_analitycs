@@ -37,6 +37,12 @@ export class FeatureSnapshot {
   @Column({ name: "sessions_last_30_days", type: "integer" })
   sessionsLast30Days: number;
 
+  @Column({ name: "days_since_last_cart", type: "integer" })
+  daysSinceLastCart: number;
+
+  @Column({ name: "historical_conversion_rate", type: "numeric", precision: 8, scale: 6 })
+  historicalConversionRate: string;
+
   @CreateDateColumn({ name: "created_at", type: "timestamptz" })
   createdAt: Date;
 

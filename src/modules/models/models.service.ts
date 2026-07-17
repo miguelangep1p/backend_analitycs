@@ -14,9 +14,26 @@ export class ModelsService {
     return this.sync(remote);
   }
 
+  async active(): Promise<ModelVersion | null> {
+    const remote = await this.fastApi.getModels();
+    const synced = await this.sync(remote);
+    return synced.find((model) => model.status === ModelStatus.AVAILABLE) ?? null;
+  }
+
   async reload(): Promise<ModelVersion[]> {
     const remote = await this.fastApi.reloadModels();
     return this.sync(remote);
+  }
+
+  async requireActive(): Promise<{ entity: ModelVersion; metadata: ModelMetadataResponse }> {
+    const remote = await this.fastApi.getModels();
+    await this.sync(remote);
+    const metadata = remote[0];
+    const entity = metadata ? await this.models.findOne({ where: { modelKey: metadata.model_key } }) : null;
+    if (!metadata || !entity || entity.status !== ModelStatus.AVAILABLE) {
+      throw new ServiceUnavailableException({ code: "MODEL_NOT_LOADED", message: "El modelo activo no se encuentra disponible." });
+    }
+    return { entity, metadata };
   }
 
   async requireAvailable(modelKey: string): Promise<{ entity: ModelVersion; metadata: ModelMetadataResponse }> {

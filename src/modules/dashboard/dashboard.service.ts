@@ -14,14 +14,23 @@ export class DashboardService {
   ) {}
 
   async summary() {
-    const [customers, events, imports, predictions, models, views, carts, purchases] = await Promise.all([
+    const [customers, events, imports, predictions, activeModel, views, carts, purchases] = await Promise.all([
       this.customers.count(), this.events.count(), this.imports.count(), this.predictions.count(),
-      this.models.count({ where: { status: ModelStatus.AVAILABLE } }),
+      this.models.findOne({ where: { status: ModelStatus.AVAILABLE }, order: { updatedAt: "DESC" } }),
       this.events.count({ where: { eventType: EventType.VIEW } }),
       this.events.count({ where: { eventType: EventType.CART } }),
       this.events.count({ where: { eventType: EventType.PURCHASE } }),
     ]);
-    return { customers, events, views, carts, purchases, imports, predictions, models };
+    return {
+      customers,
+      events,
+      views,
+      carts,
+      purchases,
+      imports,
+      predictions,
+      activeModel: activeModel ? { modelName: activeModel.modelName, version: activeModel.version, algorithm: activeModel.algorithm } : null,
+    };
   }
 
   async distribution() {

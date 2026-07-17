@@ -5,6 +5,7 @@ import { parse } from "csv-parse";
 import { Repository } from "typeorm";
 import { Customer, EcommerceEvent, ImportErrorRecord, ImportJob, ImportStatus } from "../../database/entities";
 import { PaginationQueryDto, paginate } from "../../common/dto/pagination.dto";
+import { PredictionsService } from "../predictions/predictions.service";
 import { CsvRowValidationError, EXPECTED_COLUMNS, validateCsvRow } from "./csv-row.validator";
 
 @Injectable()
@@ -14,6 +15,7 @@ export class ImportsService {
     @InjectRepository(ImportErrorRecord) private readonly errors: Repository<ImportErrorRecord>,
     @InjectRepository(EcommerceEvent) private readonly events: Repository<EcommerceEvent>,
     @InjectRepository(Customer) private readonly customers: Repository<Customer>,
+    private readonly predictions: PredictionsService,
   ) {}
 
   async process(filename: string, filePath: string): Promise<ImportJob> {
@@ -22,6 +24,8 @@ export class ImportsService {
     let valid = 0;
     let invalid = 0;
     let duplicates = 0;
+    const impactedCustomers = new Set<string>();
+    let latestImportedEvent: Date | null = null;
 
     try {
       const parser = createReadStream(filePath).pipe(parse({ columns: true, bom: true, skip_empty_lines: true, trim: false }));
@@ -36,6 +40,8 @@ export class ImportsService {
         }
         try {
           const row = validateCsvRow(raw);
+          impactedCustomers.add(row.externalUserId);
+          latestImportedEvent = !latestImportedEvent || row.eventTime.getTime() > latestImportedEvent.getTime() ? row.eventTime : latestImportedEvent;
           const exists = await this.events.exist({ where: { rowHash: row.rowHash } });
           if (exists) {
             duplicates += 1;
@@ -55,7 +61,9 @@ export class ImportsService {
       this.assignCounters(job, total, valid, invalid, duplicates, "100");
       job.status = invalid > 0 ? ImportStatus.COMPLETED_WITH_ERRORS : ImportStatus.COMPLETED;
       job.finishedAt = new Date();
-      return this.jobs.save(job);
+      const saved = await this.jobs.save(job);
+      await this.generatePredictionsIfPossible([...impactedCustomers], latestImportedEvent);
+      return saved;
     } catch (error) {
       job.status = ImportStatus.FAILED;
       job.errorMessage = error instanceof Error ? error.message : "No fue posible procesar el archivo.";
@@ -63,6 +71,15 @@ export class ImportsService {
       this.assignCounters(job, total, valid, invalid, duplicates, "100");
       await this.jobs.save(job);
       throw error;
+    }
+  }
+
+  private async generatePredictionsIfPossible(customerIds: string[], cutoffDate: Date | null): Promise<void> {
+    if (!customerIds.length || !cutoffDate) return;
+    try {
+      await this.predictions.createBatchWithActiveModel(customerIds, cutoffDate);
+    } catch (error) {
+      console.warn("No fue posible generar predicciones automáticas tras la importación.", error);
     }
   }
 

@@ -2,6 +2,7 @@ import { Module } from "@nestjs/common";
 import { ConfigModule } from "@nestjs/config";
 import { TypeOrmModule } from "@nestjs/typeorm";
 import { dataSourceOptions } from "./database/data-source";
+import { AuthModule } from "./modules/auth/auth.module";
 import { CustomersModule } from "./modules/customers/customers.module";
 import { DashboardModule } from "./modules/dashboard/dashboard.module";
 import { DataQualityModule } from "./modules/data-quality/data-quality.module";
@@ -17,6 +18,7 @@ import { PredictionsModule } from "./modules/predictions/predictions.module";
   imports: [
     ConfigModule.forRoot({ isGlobal: true }),
     TypeOrmModule.forRoot(dataSourceOptions),
+    AuthModule,
     CustomersModule, DashboardModule, DataQualityModule, EventsModule, FastApiClientModule,
     FeaturesModule, HealthModule, ImportsModule, ModelsModule, PredictionsModule,
   ],

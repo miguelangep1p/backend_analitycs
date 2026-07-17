@@ -13,6 +13,11 @@ export class ModelsController {
   @ApiResponse({ status: 200, type: [ModelVersion] })
   list() { return this.service.list(); }
 
+  @Get("active")
+  @ApiOperation({ summary: "Consultar el modelo activo" })
+  @ApiResponse({ status: 200, type: ModelVersion })
+  active() { return this.service.active(); }
+
   @Post("reload")
   @ApiOperation({ summary: "Recargar artefactos desde FastAPI" })
   reload() { return this.service.reload(); }

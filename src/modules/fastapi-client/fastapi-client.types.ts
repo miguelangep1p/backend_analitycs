@@ -7,17 +7,20 @@ export interface ModelMetadataResponse {
   threshold: number;
   positive_class: number | string;
   no_purchase_recency_value: number;
+  no_cart_recency_value: number;
   loaded_at?: string;
 }
 
 export interface PredictionFeatures {
-  days_since_last_activity: number;
-  days_since_last_purchase: number;
-  never_purchased: boolean;
-  views_last_30_days: number;
-  carts_last_30_days: number;
-  previous_purchases: number;
-  sessions_last_30_days: number;
+  dias_ultima_actividad: number;
+  dias_ultima_compra: number;
+  nunca_compro: boolean;
+  visualizaciones_30d: number;
+  carritos_30d: number;
+  compras_anteriores: number;
+  sesiones_30d: number;
+  dias_ultimo_carrito: number;
+  tasa_conversion_historica: number;
 }
 
 export interface FastApiPredictionResponse {

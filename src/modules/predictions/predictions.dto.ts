@@ -1,5 +1,5 @@
 import { Transform } from "class-transformer";
-import { ArrayMaxSize, ArrayMinSize, IsArray, IsDateString, IsOptional, IsString, Matches } from "class-validator";
+import { ArrayMaxSize, ArrayMinSize, IsArray, IsDateString, IsInt, IsOptional, IsString, Matches, Max, Min } from "class-validator";
 import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
 import { PaginationQueryDto } from "../../common/dto/pagination.dto";
 
@@ -29,6 +29,24 @@ export class PredictionsQueryDto extends PaginationQueryDto {
   @IsString()
   @IsOptional()
   customerId?: string;
+
+  @ApiPropertyOptional({ enum: [0, 1] })
+  @Transform(({ value }) => value === undefined ? value : Number(value))
+  @IsInt()
+  @Min(0)
+  @Max(1)
+  @IsOptional()
+  predictedClass?: number;
+
+  @ApiPropertyOptional({ format: "date-time" })
+  @IsDateString()
+  @IsOptional()
+  cutoffFrom?: string;
+
+  @ApiPropertyOptional({ format: "date-time" })
+  @IsDateString()
+  @IsOptional()
+  cutoffTo?: string;
 
   @ApiPropertyOptional()
   @IsString()

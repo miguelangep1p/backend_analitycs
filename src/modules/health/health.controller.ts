@@ -1,9 +1,11 @@
 import { Controller, Get } from "@nestjs/common";
 import { ApiOperation, ApiResponse, ApiTags } from "@nestjs/swagger";
+import { Public } from "../../common/decorators/public.decorator";
 import { DataSource } from "typeorm";
 import { FastApiClientService } from "../fastapi-client/fastapi-client.service";
 
 @ApiTags("Health")
+@Public()
 @Controller("health")
 export class HealthController {
   constructor(private readonly dataSource: DataSource, private readonly fastApi: FastApiClientService) {}

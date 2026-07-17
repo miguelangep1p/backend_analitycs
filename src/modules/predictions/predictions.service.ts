@@ -24,20 +24,24 @@ export class PredictionsService {
     const customer = await this.customers.get(externalUserId);
     const model = await this.models.requireAvailable(dto.modelKey);
     const cutoff = new Date(dto.cutoffDate);
-    const calculated = await this.features.calculate(externalUserId, cutoff, model.metadata.no_purchase_recency_value);
-    const response = await this.fastApi.predict(dto.modelKey, calculated.features);
-    this.validateResponse(response, dto.modelKey);
-    return this.predictions.save(this.predictions.create({
-      customerId: customer.id,
-      featureSnapshotId: calculated.snapshot.id,
-      modelVersionId: model.entity.id,
-      cutoffDate: cutoff,
-      probability: String(response.probability),
-      predictedClass: response.predicted_class,
-      threshold: String(response.threshold),
-      inputFeatures: { ...calculated.features },
-      modelResponse: response as unknown as Record<string, unknown>,
-    }));
+    return this.createResolved(customer.id, externalUserId, cutoff, model);
+  }
+
+  async createWithActiveModel(externalUserId: string, cutoff: Date): Promise<Prediction> {
+    const customer = await this.customers.get(externalUserId);
+    const model = await this.models.requireActive();
+    return this.createResolved(customer.id, externalUserId, cutoff, model);
+  }
+
+  async createBatchWithActiveModel(customerIds: string[], cutoff: Date) {
+    const model = await this.models.requireActive();
+    const uniqueCustomerIds = [...new Set(customerIds)];
+    const data: Prediction[] = [];
+    for (const externalUserId of uniqueCustomerIds) {
+      const customer = await this.customers.get(externalUserId);
+      data.push(await this.createResolved(customer.id, externalUserId, cutoff, model));
+    }
+    return { data, total: data.length };
   }
 
   async createBatch(dto: BatchPredictionDto) {
@@ -49,6 +53,9 @@ export class PredictionsService {
   async list(query: PredictionsQueryDto) {
     const builder = this.predictions.createQueryBuilder("prediction").leftJoinAndSelect("prediction.customer", "customer").leftJoinAndSelect("prediction.modelVersion", "model");
     if (query.customerId) builder.andWhere("customer.external_user_id = :customerId", { customerId: query.customerId });
+    if (query.predictedClass !== undefined) builder.andWhere("prediction.predicted_class = :predictedClass", { predictedClass: query.predictedClass });
+    if (query.cutoffFrom) builder.andWhere("prediction.cutoff_date >= :cutoffFrom", { cutoffFrom: new Date(query.cutoffFrom) });
+    if (query.cutoffTo) builder.andWhere("prediction.cutoff_date <= :cutoffTo", { cutoffTo: new Date(query.cutoffTo) });
     if (query.modelKey) builder.andWhere("model.model_key = :modelKey", { modelKey: query.modelKey });
     builder.orderBy("prediction.createdAt", query.order).skip((query.page - 1) * query.limit).take(query.limit);
     const [data, total] = await builder.getManyAndCount();
@@ -66,6 +73,30 @@ export class PredictionsService {
     const prediction = await this.predictions.findOne({ where: { customerId: customer.id }, order: { createdAt: "DESC" }, relations: { modelVersion: true, featureSnapshot: true } });
     if (!prediction) throw new NotFoundException({ code: "PREDICTION_NOT_FOUND", message: "El cliente no tiene predicciones." });
     return prediction;
+  }
+
+  private async createResolved(
+    customerId: string,
+    externalUserId: string,
+    cutoff: Date,
+    model: Awaited<ReturnType<ModelsService["requireAvailable"]>>,
+  ): Promise<Prediction> {
+    const calculated = await this.features.calculate(externalUserId, cutoff, model.metadata.no_purchase_recency_value, model.metadata.no_cart_recency_value);
+    const response = await this.fastApi.predict(model.entity.modelKey, calculated.features);
+    this.validateResponse(response, model.entity.modelKey);
+    const existing = await this.predictions.findOne({ where: { customerId, modelVersionId: model.entity.id, cutoffDate: cutoff } });
+    return this.predictions.save(this.predictions.create({
+      ...existing,
+      customerId,
+      featureSnapshotId: calculated.snapshot.id,
+      modelVersionId: model.entity.id,
+      cutoffDate: cutoff,
+      probability: String(response.probability),
+      predictedClass: response.predicted_class,
+      threshold: String(response.threshold),
+      inputFeatures: { ...calculated.features },
+      modelResponse: response as unknown as Record<string, unknown>,
+    }));
   }
 
   private validateResponse(response: FastApiPredictionResponse, expectedModelKey: string): void {
