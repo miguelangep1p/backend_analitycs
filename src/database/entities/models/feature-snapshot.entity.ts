@@ -1,6 +1,15 @@
 import { ApiProperty } from "@nestjs/swagger";
-import { Column, CreateDateColumn, Entity, Index, JoinColumn, ManyToOne, PrimaryGeneratedColumn, Unique } from "typeorm";
-import { Customer } from "./customer.entity";
+import {
+  Column,
+  CreateDateColumn,
+  Entity,
+  Index,
+  JoinColumn,
+  ManyToOne,
+  PrimaryGeneratedColumn,
+  Unique,
+} from "typeorm";
+import { Customer } from "../customers/customer.entity";
 
 @Entity("feature_snapshots")
 @Unique(["customerId", "cutoffDate"])
@@ -40,7 +49,12 @@ export class FeatureSnapshot {
   @Column({ name: "days_since_last_cart", type: "integer" })
   daysSinceLastCart: number;
 
-  @Column({ name: "historical_conversion_rate", type: "numeric", precision: 8, scale: 6 })
+  @Column({
+    name: "historical_conversion_rate",
+    type: "numeric",
+    precision: 8,
+    scale: 6,
+  })
   historicalConversionRate: string;
 
   @CreateDateColumn({ name: "created_at", type: "timestamptz" })

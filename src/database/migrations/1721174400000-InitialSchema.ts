@@ -1,13 +1,19 @@
 import { MigrationInterface, QueryRunner } from "typeorm";
 
 export class InitialSchema1721174400000 implements MigrationInterface {
-  name = "InitialSchema1721174400000";
+  name = "InitialSchemaCore";
 
   public async up(queryRunner: QueryRunner): Promise<void> {
     await queryRunner.query(`CREATE EXTENSION IF NOT EXISTS "pgcrypto"`);
-    await queryRunner.query(`CREATE TYPE "event_type_enum" AS ENUM ('view','cart','purchase')`);
-    await queryRunner.query(`CREATE TYPE "import_status_enum" AS ENUM ('PENDING','PROCESSING','COMPLETED','COMPLETED_WITH_ERRORS','FAILED')`);
-    await queryRunner.query(`CREATE TYPE "model_status_enum" AS ENUM ('AVAILABLE','UNAVAILABLE','DISABLED')`);
+    await queryRunner.query(
+      `CREATE TYPE "event_type_enum" AS ENUM ('view','cart','purchase')`,
+    );
+    await queryRunner.query(
+      `CREATE TYPE "import_status_enum" AS ENUM ('PENDING','PROCESSING','COMPLETED','COMPLETED_WITH_ERRORS','FAILED')`,
+    );
+    await queryRunner.query(
+      `CREATE TYPE "model_status_enum" AS ENUM ('AVAILABLE','UNAVAILABLE','DISABLED')`,
+    );
     await queryRunner.query(`CREATE TABLE "customers" (
       "id" uuid PRIMARY KEY DEFAULT gen_random_uuid(), "external_user_id" bigint NOT NULL UNIQUE,
       "first_event_at" timestamptz, "last_event_at" timestamptz, "total_events" bigint NOT NULL DEFAULT 0,
@@ -41,11 +47,14 @@ export class InitialSchema1721174400000 implements MigrationInterface {
       "id" uuid PRIMARY KEY DEFAULT gen_random_uuid(), "customer_id" uuid NOT NULL, "cutoff_date" timestamptz NOT NULL,
       "days_since_last_activity" integer NOT NULL CHECK ("days_since_last_activity" >= 0),
       "days_since_last_purchase" integer NOT NULL CHECK ("days_since_last_purchase" >= 0),
+      "historical_conversion_rate numeric(8,6) NOT NULL CHECK ("historical_conversion_rate" >= 0 AND "historical_conversion_rate" <= 1),
+      "days_since_last_cart" integer NOT NULL CHECK ("days_since_last_cart" >= 0),
       "never_purchased" boolean NOT NULL, "views_last_30_days" integer NOT NULL CHECK ("views_last_30_days" >= 0),
       "carts_last_30_days" integer NOT NULL CHECK ("carts_last_30_days" >= 0),
       "previous_purchases" integer NOT NULL CHECK ("previous_purchases" >= 0),
       "sessions_last_30_days" integer NOT NULL CHECK ("sessions_last_30_days" >= 0),
       "created_at" timestamptz NOT NULL DEFAULT now(),
+
       CONSTRAINT "uq_feature_customer_cutoff" UNIQUE ("customer_id","cutoff_date"),
       CONSTRAINT "fk_features_customer" FOREIGN KEY ("customer_id") REFERENCES "customers"("id") ON DELETE CASCADE
     )`);

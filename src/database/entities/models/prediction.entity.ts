@@ -1,5 +1,13 @@
-import { Column, CreateDateColumn, Entity, Index, JoinColumn, ManyToOne, PrimaryGeneratedColumn } from "typeorm";
-import { Customer } from "./customer.entity";
+import {
+  Column,
+  CreateDateColumn,
+  Entity,
+  Index,
+  JoinColumn,
+  ManyToOne,
+  PrimaryGeneratedColumn,
+} from "typeorm";
+import { Customer } from "../customers/customer.entity";
 import { FeatureSnapshot } from "./feature-snapshot.entity";
 import { ModelVersion } from "./model-version.entity";
 

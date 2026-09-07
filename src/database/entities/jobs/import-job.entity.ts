@@ -1,7 +1,13 @@
 import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
-import { Column, CreateDateColumn, Entity, OneToMany, PrimaryGeneratedColumn } from "typeorm";
-import { ImportStatus } from "./enums";
-import { ImportErrorRecord } from "./import-error.entity";
+import {
+  Column,
+  CreateDateColumn,
+  Entity,
+  OneToMany,
+  PrimaryGeneratedColumn,
+} from "typeorm";
+import { ImportStatus } from "../../enums/enums";
+import { ImportErrorRecord } from "../../errors/import-error.entity";
 
 @Entity("import_jobs")
 export class ImportJob {
@@ -29,7 +35,13 @@ export class ImportJob {
   @Column({ name: "duplicate_rows", type: "bigint", default: "0" })
   duplicateRows: string;
 
-  @Column({ name: "progress_percentage", type: "numeric", precision: 5, scale: 2, default: 0 })
+  @Column({
+    name: "progress_percentage",
+    type: "numeric",
+    precision: 5,
+    scale: 2,
+    default: 0,
+  })
   progressPercentage: string;
 
   @ApiPropertyOptional({ nullable: true })

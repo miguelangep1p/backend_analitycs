@@ -1,8 +1,16 @@
 import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
-import { Column, CreateDateColumn, Entity, Index, JoinColumn, ManyToOne, PrimaryGeneratedColumn } from "typeorm";
+import {
+  Column,
+  CreateDateColumn,
+  Entity,
+  Index,
+  JoinColumn,
+  ManyToOne,
+  PrimaryGeneratedColumn,
+} from "typeorm";
 import { Customer } from "./customer.entity";
-import { EventType } from "./enums";
-import { ImportJob } from "./import-job.entity";
+import { EventType } from "../../enums/enums";
+import { ImportJob } from "../jobs/import-job.entity";
 
 @Entity("ecommerce_events")
 @Index(["customerId", "eventTime"])
@@ -55,7 +63,9 @@ export class EcommerceEvent {
   @CreateDateColumn({ name: "created_at", type: "timestamptz" })
   createdAt: Date;
 
-  @ManyToOne(() => Customer, (customer) => customer.events, { onDelete: "RESTRICT" })
+  @ManyToOne(() => Customer, (customer) => customer.events, {
+    onDelete: "RESTRICT",
+  })
   @JoinColumn({ name: "customer_id" })
   customer: Customer;
 
