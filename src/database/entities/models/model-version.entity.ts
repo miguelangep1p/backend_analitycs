@@ -6,8 +6,7 @@ import {
   PrimaryGeneratedColumn,
   UpdateDateColumn,
 } from "typeorm";
-import { ModelStatus } from "./enums/enums";
-
+import { ModelStatus } from "../../enums/enums";
 @Entity("model_versions")
 export class ModelVersion {
   @PrimaryGeneratedColumn("uuid")
